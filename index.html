@@ -819,6 +819,8 @@
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         const STORAGE_KEY = 'lab_maya_lingkaran_kbc_v1';
+        // URL Web App Google Apps Script Anda sudah terpasang
+        const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbw42lJYt9bU2rfMKSpHG32W6FwFsW1DkHW3C0tbNPb7eL2gL0ZBX5orqHcqbArqXCrm/exec';
 
         const defaultState = {
             name: '',
@@ -1182,6 +1184,34 @@
             fb.classList.remove('hidden');
             playSound(score === 100 ? 780 : 520, 0.18);
             updateCertView();
+
+            // Kirim data hasil pekerjaan siswa ke Google Spreadsheet
+            sendToSpreadsheet({
+                name: state.name,
+                kelas: state.kelas,
+                waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }),
+                score: score,
+                reflection: refl
+            }, fb);
+        }
+
+        // ---- Kirim Data ke Google Apps Script (CORS-friendly untuk GitHub Pages) ----
+        async function sendToSpreadsheet(payload, feedbackEl) {
+            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes('GANTI_DENGAN_URL')) return;
+            try {
+                await fetch(GAS_WEBAPP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Mencegah blokir CORS saat di-host di GitHub Pages
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const badge = document.createElement('p');
+                badge.className = 'text-xs text-emerald-800 mt-2 font-normal';
+                badge.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1"></i> Data hasil pekerjaan berhasil terkirim ke database guru.';
+                feedbackEl.appendChild(badge);
+            } catch (err) {
+                console.error('Gagal mengirim ke spreadsheet:', err);
+            }
         }
 
         // ---- Progress Calculation ----
